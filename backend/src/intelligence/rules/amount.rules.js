@@ -30,17 +30,17 @@ function evaluate(context) {
     const avgRupees = userMetadata.avgTransactionAmount / 100;
     const multiplier = amountRupees / avgRupees;
 
-    if (multiplier > 5) {
-      flags.push({
-        rule: 'unusual_amount_spike',
-        message: `Amount is ${multiplier.toFixed(1)}x the user's average (₹${avgRupees.toFixed(0)})`,
-        severity: 'warning',
-      });
-    } else if (multiplier > 10) {
+    if (multiplier > 10) {
       flags.push({
         rule: 'extreme_amount_spike',
         message: `Amount is ${multiplier.toFixed(1)}x the user's average — possible fraud`,
         severity: 'critical',
+      });
+    } else if (multiplier > 5) {
+      flags.push({
+        rule: 'unusual_amount_spike',
+        message: `Amount is ${multiplier.toFixed(1)}x the user's average (₹${avgRupees.toFixed(0)})`,
+        severity: 'warning',
       });
     }
   }
