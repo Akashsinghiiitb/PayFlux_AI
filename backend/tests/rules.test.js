@@ -6,6 +6,7 @@
 const amountRules = require('../src/intelligence/rules/amount.rules');
 const frequencyRules = require('../src/intelligence/rules/frequency.rules');
 const contextRules = require('../src/intelligence/rules/context.rules');
+const deviceRules = require('../src/intelligence/rules/device.rules');
 
 describe('Amount Rules', () => {
   test('should flag very high amount > 1,00,000 Rupees', () => {
@@ -128,6 +129,63 @@ describe('Context Rules', () => {
     expect(flags).toContainEqual(expect.objectContaining({
       rule: 'late_night_high_value',
       severity: 'warning'
+    }));
+  });
+});
+
+describe('Device Rules', () => {
+  test('should flag missing device info with info severity', () => {
+    const context = {};
+    const flags = deviceRules.evaluate(context);
+    expect(flags).toContainEqual(expect.objectContaining({
+      rule: 'missing_device_info',
+      severity: 'info',
+    }));
+  });
+
+  test('should flag rooted/jailbroken devices with critical severity', () => {
+    const context = {
+      deviceInfo: { isRooted: true },
+    };
+    const flags = deviceRules.evaluate(context);
+    expect(flags).toContainEqual(expect.objectContaining({
+      rule: 'compromised_device',
+      severity: 'critical',
+    }));
+  });
+
+  test('should flag emulator devices with warning severity', () => {
+    const context = {
+      deviceInfo: { isEmulator: true },
+    };
+    const flags = deviceRules.evaluate(context);
+    expect(flags).toContainEqual(expect.objectContaining({
+      rule: 'emulator_device',
+      severity: 'warning',
+    }));
+  });
+
+  test('should flag outdated OS versions with warning severity', () => {
+    const androidContext = {
+      deviceInfo: { os: { name: 'Android', version: '7.1.1' } },
+    };
+    const iosContext = {
+      deviceInfo: { os: { name: 'iOS', version: '11.4' } },
+    };
+    const fineContext = {
+      deviceInfo: { os: { name: 'Android', version: '12.0.0' } },
+    };
+
+    expect(deviceRules.evaluate(androidContext)).toContainEqual(expect.objectContaining({
+      rule: 'outdated_os',
+      severity: 'warning',
+    }));
+    expect(deviceRules.evaluate(iosContext)).toContainEqual(expect.objectContaining({
+      rule: 'outdated_os',
+      severity: 'warning',
+    }));
+    expect(deviceRules.evaluate(fineContext)).not.toContainEqual(expect.objectContaining({
+      rule: 'outdated_os',
     }));
   });
 });
