@@ -8,10 +8,11 @@
 const amountRules = require('./rules/amount.rules');
 const frequencyRules = require('./rules/frequency.rules');
 const contextRules = require('./rules/context.rules');
+const deviceRules = require('./rules/device.rules');
 const logger = require('../utils/logger');
 
 // Registry of all rule modules
-const RULE_MODULES = [amountRules, frequencyRules, contextRules];
+const RULE_MODULES = [amountRules, frequencyRules, contextRules, deviceRules];
 
 /**
  * Evaluate all rules against the given payment context.
