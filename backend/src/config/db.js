@@ -5,8 +5,32 @@
 // Handles connection, reconnection, and graceful shutdown.
 
 const mongoose = require('mongoose');
+const http = require('http');
 const { config } = require('./env');
 const logger = require('../utils/logger');
+
+/**
+ * Helper to fetch public IP address for diagnostics
+ */
+async function getPublicIP() {
+  return new Promise((resolve) => {
+    const options = {
+      host: 'api.ipify.org',
+      port: 80,
+      path: '/',
+      timeout: 3000
+    };
+    http.get(options, (res) => {
+      let data = '';
+      res.on('data', (chunk) => { data += chunk; });
+      res.on('end', () => { resolve(data.trim()); });
+    }).on('error', () => {
+      resolve(null);
+    }).on('timeout', () => {
+      resolve(null);
+    });
+  });
+}
 
 /**
  * Connect to MongoDB with retry logic.
@@ -19,6 +43,7 @@ async function connectDB() {
       maxPoolSize: 10,
       serverSelectionTimeoutMS: 5000,
       socketTimeoutMS: 45000,
+      autoSelectFamily: false, // Force IPv4 to prevent TLS handshake alerts in environments with IPv6 lookup issues
     });
 
     logger.info(`✅ MongoDB connected: ${conn.connection.host}`);
@@ -39,6 +64,17 @@ async function connectDB() {
     return conn;
   } catch (error) {
     logger.error('❌ MongoDB connection failed:', error.message);
+    
+    // Fetch and print public IP to help debug whitelisting
+    try {
+      const publicIp = await getPublicIP();
+      if (publicIp) {
+        logger.info(`💡 TIP: Your current public IP is ${publicIp}. Ensure this IP is whitelisted in your MongoDB Atlas Network Access console.`);
+      }
+    } catch (ipErr) {
+      // Ignore IP fetch errors
+    }
+
     // Exit process on initial connection failure — let process manager restart
     process.exit(1);
   }

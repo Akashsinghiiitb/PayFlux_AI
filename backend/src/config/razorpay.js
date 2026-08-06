@@ -17,9 +17,23 @@ let razorpayInstance = null;
 function getRazorpayClient() {
   if (razorpayInstance) return razorpayInstance;
 
-  if (!config.razorpay.keyId || !config.razorpay.keySecret) {
-    logger.error('Razorpay keys not configured. Cannot create client.');
-    throw new Error('Razorpay credentials missing. Check .env file.');
+  const isMock = !config.razorpay.keyId || 
+                 config.razorpay.keyId === 'rzp_test_xxxxxxxxxxxx' || 
+                 !config.razorpay.keySecret || 
+                 config.razorpay.keySecret === 'your_razorpay_test_secret';
+
+  if (isMock) {
+    logger.info('⚠️ Razorpay client using dummy credentials (mock mode active)');
+    return {
+      orders: {
+        create: async () => { throw new Error('Using mock client'); },
+        fetch: async () => { throw new Error('Using mock client'); },
+      },
+      payments: {
+        fetch: async () => { throw new Error('Using mock client'); },
+        refund: async () => { throw new Error('Using mock client'); },
+      }
+    };
   }
 
   razorpayInstance = new Razorpay({
