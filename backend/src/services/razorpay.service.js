@@ -12,11 +12,40 @@ const { v4: uuidv4 } = require('uuid');
 const logger = require('../utils/logger');
 
 /**
+ * Check if the Razorpay service should operate in Mock Mode.
+ */
+const isMockMode = () => {
+  return !config.razorpay.keyId || 
+         config.razorpay.keyId === 'rzp_test_xxxxxxxxxxxx' || 
+         !config.razorpay.keySecret || 
+         config.razorpay.keySecret === 'your_razorpay_test_secret';
+};
+
+/**
  * Create a Razorpay order.
  * @param {object} options - { amount (paise), currency, notes }
  * @returns {object} Razorpay order object
  */
 async function createOrder({ amount, currency = 'INR', notes = {} }) {
+  if (isMockMode()) {
+    const orderId = `order_mock_${uuidv4().slice(0, 14)}`;
+    const mockOrder = {
+      id: orderId,
+      entity: 'order',
+      amount,
+      amount_paid: 0,
+      amount_due: amount,
+      currency,
+      receipt: `rcpt_${uuidv4().slice(0, 8)}`,
+      status: 'created',
+      attempts: 0,
+      notes,
+      created_at: Math.floor(Date.now() / 1000),
+    };
+    logger.info(`[MOCK] Razorpay order created: ${orderId}, amount: ₹${amount / 100}`);
+    return mockOrder;
+  }
+
   const razorpay = getRazorpayClient();
 
   const order = await razorpay.orders.create({
@@ -37,6 +66,17 @@ async function createOrder({ amount, currency = 'INR', notes = {} }) {
  * @returns {object}
  */
 async function fetchOrder(orderId) {
+  if (isMockMode()) {
+    logger.info(`[MOCK] Fetching order: ${orderId}`);
+    return {
+      id: orderId,
+      entity: 'order',
+      amount: 1000,
+      status: 'created',
+      created_at: Math.floor(Date.now() / 1000)
+    };
+  }
+
   const razorpay = getRazorpayClient();
   return razorpay.orders.fetch(orderId);
 }
@@ -47,6 +87,18 @@ async function fetchOrder(orderId) {
  * @returns {object}
  */
 async function fetchPayment(paymentId) {
+  if (isMockMode()) {
+    logger.info(`[MOCK] Fetching payment: ${paymentId}`);
+    return {
+      id: paymentId,
+      entity: 'payment',
+      amount: 1000,
+      status: 'captured',
+      order_id: `order_mock_${uuidv4().slice(0, 14)}`,
+      created_at: Math.floor(Date.now() / 1000)
+    };
+  }
+
   const razorpay = getRazorpayClient();
   return razorpay.payments.fetch(paymentId);
 }
@@ -59,6 +111,11 @@ async function fetchPayment(paymentId) {
  * @returns {boolean}
  */
 function verifyPaymentSignature(orderId, paymentId, signature) {
+  if (isMockMode()) {
+    logger.info(`[MOCK] Verifying signature for order ${orderId}, payment ${paymentId}`);
+    return signature === 'mock_signature' || signature.startsWith('mock_sig_');
+  }
+
   return verifyRazorpaySignature(
     orderId,
     paymentId,
@@ -74,6 +131,19 @@ function verifyPaymentSignature(orderId, paymentId, signature) {
  * @returns {object} Razorpay refund object
  */
 async function createRefund(paymentId, amount) {
+  if (isMockMode()) {
+    const refundId = `rfnd_${uuidv4().slice(0, 14)}`;
+    logger.info(`[MOCK] Refund initiated: ${refundId} for payment ${paymentId}`);
+    return {
+      id: refundId,
+      entity: 'refund',
+      amount,
+      payment_id: paymentId,
+      status: 'processed',
+      created_at: Math.floor(Date.now() / 1000),
+    };
+  }
+
   const razorpay = getRazorpayClient();
 
   const refund = await razorpay.payments.refund(paymentId, {
