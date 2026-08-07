@@ -8,6 +8,7 @@ const razorpayService = require('../services/razorpay.service');
 const intelligenceService = require('../services/intelligence.service');
 const Payment = require('../models/Payment');
 const { sendSuccess, sendError } = require('../utils/response');
+const { config } = require('../config/env');
 const logger = require('../utils/logger');
 
 /**
@@ -65,6 +66,7 @@ async function createOrder(req, res, next) {
       amount: razorpayOrder.amount,
       currency: razorpayOrder.currency,
       paymentId: payment._id,
+      keyId: config.razorpay.keyId,
       intelligence: {
         riskLevel: preAnalysis.riskLevel,
         suggestedAction: preAnalysis.suggestedAction,
