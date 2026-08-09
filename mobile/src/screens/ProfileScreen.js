@@ -4,7 +4,7 @@
 // ============================================
 
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert, Platform } from 'react-native';
 import { useAuth } from '../hooks/useAuth';
 import Button from '../components/Button';
 import { formatCurrency } from '../utils/formatters';
@@ -17,6 +17,13 @@ export default function ProfileScreen() {
   const riskInfo = RISK_LEVELS[meta.riskProfile] || RISK_LEVELS.low;
 
   function handleLogout() {
+    if (Platform.OS === 'web') {
+      if (window.confirm('Are you sure you want to log out?')) {
+        logout();
+      }
+      return;
+    }
+
     Alert.alert('Logout', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Logout', style: 'destructive', onPress: logout },
