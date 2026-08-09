@@ -38,7 +38,11 @@ app.use(
   cors({
     origin: config.isDev
       ? '*' // Allow all in development
-      : ['http://localhost:3000', 'http://localhost:19006'], // Lock down in production
+      : [
+    'http://localhost:3000',
+    'http://localhost:19006',
+    'https://payflux-ai-frontend.onrender.com',
+  ], // Lock down in production
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
