@@ -25,7 +25,7 @@ const LOCAL_API_HOST = getDevelopmentHost();
 
 export const API_BASE_URL = __DEV__
   ? `http://${LOCAL_API_HOST}:5000/api`
-  : 'https://your-production-url.com/api';
+  : 'https://payflux-ai-backend.onrender.com/api';
 
 // Payment status display config
 export const PAYMENT_STATUS = {
