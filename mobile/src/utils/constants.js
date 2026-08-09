@@ -6,9 +6,22 @@
 
 import { Platform } from 'react-native';
 
+import Constants from 'expo-constants';
+
 // Backend API base URL
 // Android emulator uses 10.0.2.2 to reach host machine
-const LOCAL_API_HOST = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
+// Physical devices in development need the host machine's IP address
+const getDevelopmentHost = () => {
+  const manifest = Constants.expoConfig || Constants.manifest || {};
+  const hostUri = manifest.hostUri;
+  if (hostUri) {
+    const ip = hostUri.split(':')[0];
+    if (ip) return ip;
+  }
+  return Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
+};
+
+const LOCAL_API_HOST = getDevelopmentHost();
 
 export const API_BASE_URL = __DEV__
   ? `http://${LOCAL_API_HOST}:5000/api`
