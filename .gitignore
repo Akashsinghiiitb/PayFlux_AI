@@ -31,3 +31,11 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Environment and generated files
+.env
+.env.*
+!.env.example
+node_modules/
+.expo/
+dist/
